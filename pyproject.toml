@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rugbyapi"
+dynamic = ["version"]
+description = "Official Python client for the Rugby API: rugby union results since 1871, sevens and rugby league, fixtures, lineups, scoring timelines, league tables, teams, players and analytics."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Rugby API" }]
+keywords = [
+    "rugby", "rugby api", "rugby data", "rugby union", "rugby league", "rugby sevens", "rugby results", "rugby fixtures",
+    "rugby statistics", "six nations", "rugby world cup", "premiership rugby", "top 14", "united rugby championship",
+    "super rugby", "nrl", "super league", "lineups", "league tables", "sports data", "sports api", "sdk", "asyncio",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: AsyncIO",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = ["httpx>=0.26,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-asyncio>=0.21", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://rugbyapi.com"
+Documentation = "https://rugbyapi.com/documentation"
+Source = "https://github.com/RugbyAPI/python-sdk"
+Issues = "https://github.com/RugbyAPI/python-sdk/issues"
+Changelog = "https://github.com/RugbyAPI/python-sdk/blob/main/CHANGELOG.md"
+Support = "https://rugbyapi.com/support"
+
+[tool.hatch.version]
+path = "src/rugbyapi/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rugbyapi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/rugbyapi", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+files = ["src/rugbyapi"]
