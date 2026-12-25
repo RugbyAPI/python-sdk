@@ -48,7 +48,7 @@ Older and lower-level matches have fewer details than recent ones. The [coverage
 ## Install
 
 ```bash
-pip install git+https://github.com/RugbyAPI/python-sdk
+pip install rugbyapi
 ```
 
 Python 3.9 or newer. The only dependency is [httpx](https://www.python-httpx.org).
