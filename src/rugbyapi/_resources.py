@@ -30,13 +30,15 @@ class _Resource(Generic[R]):
 class Matches(_Resource[R]):
     """Results, fixtures, lineups and scoring timelines."""
 
-    def list(self, date_from: Optional[Day] = None, date_to: Optional[Day] = None, *, competition: Optional[str] = None,
-             team: Optional[str] = None, status: Optional[str] = None, page: Optional[int] = None) -> R:
+    def list(self, date_from: Optional[Day] = None, date_to: Optional[Day] = None, *,
+             competition: Optional[str] = None, team: Optional[str] = None, status: Optional[str] = None,
+             include: Optional[Union[str, Sequence[str]]] = None, page: Optional[int] = None) -> R:
         """``GET /v1/matches``: every match in a range of dates, newest first, 50 a page. The range starts yesterday and
         runs seven days when left out, and can be up to 366 days. ``status`` is ``scheduled``, ``finished``, ``postponed``
-        or ``cancelled``. Free key."""
+        or ``cancelled``. ``include`` adds ``venue``, ``half_time``, ``context`` or
+        ``quality`` to every match. Free key."""
         return self._get("/v1/matches", date_from=date_from, date_to=date_to, competition=competition, team=team,
-                         status=status, page=page)
+                         status=status, include=include, page=page)
 
     def get(self, match_id: str, include: Union[str, Sequence[str], None] = None) -> R:
         """``GET /v1/matches/{id}``: one match in full, with venue, referee, half time and how complete it is. ``include``
@@ -53,10 +55,16 @@ class Matches(_Resource[R]):
         ``red_card``."""
         return self._get("/v1/matches/{id}/timeline", id=match_id, type=type)
 
-    def fixtures(self, days: Optional[int] = None, *, competition: Optional[str] = None) -> R:
+    def stats(self, match_id: str, side: Optional[str] = None, *, player: Optional[str] = None) -> R:
+        """``GET /v1/matches/{id}/stats``: possession, territory, tackles, line breaks, carries, turnovers, scrums,
+        line-outs and penalties for each side, and the figures of each player. ``side`` is ``home`` or ``away``."""
+        return self._get("/v1/matches/{id}/stats", id=match_id, side=side, player=player)
+
+    def fixtures(self, days: Optional[int] = None, *, competition: Optional[str] = None,
+                 include: Optional[Union[str, Sequence[str]]] = None) -> R:
         """``GET /v1/fixtures``: matches still to be played, nearest first. ``days`` is 1 to 60, and 7 when left out.
         Free key."""
-        return self._get("/v1/fixtures", days=days, competition=competition)
+        return self._get("/v1/fixtures", days=days, competition=competition, include=include)
 
     def results(self, since: Optional[Day] = None, *, competition: Optional[str] = None) -> R:
         """``GET /v1/results``: finished matches since a date, newest first. Left out, the date is yesterday on a free key
@@ -67,6 +75,12 @@ class Matches(_Resource[R]):
         """``GET /v1/matches/today``: today's matches in a time zone such as ``Europe/London``, with the kickoff in local
         time. Live."""
         return self._get("/v1/matches/today", tz=tz)
+
+    def live(self, *, competition: Optional[str] = None, team: Optional[str] = None,
+             match: Optional[str] = None) -> R:
+        """``GET /v1/matches/live``: the matches being played now, with the score, the clock and every try, kick and
+        card so far. Live."""
+        return self._get("/v1/matches/live", competition=competition, team=team, match=match)
 
 
 class Competitions(_Resource[R]):
@@ -90,9 +104,25 @@ class Seasons(_Resource[R]):
         Free key."""
         return self._get("/v1/seasons/{id}/standings", id=season_id)
 
-    def matches(self, season_id: str, *, page: Optional[int] = None) -> R:
-        """``GET /v1/seasons/{id}/matches``: every fixture and result of a season, oldest first, 50 a page."""
-        return self._get("/v1/seasons/{id}/matches", id=season_id, page=page)
+    def matches(self, season_id: str, *, round: Optional[str] = None, stage: Optional[str] = None,  # noqa: A002
+                pool: Optional[int] = None, include: Optional[Union[str, Sequence[str]]] = None,
+                page: Optional[int] = None) -> R:
+        """``GET /v1/seasons/{id}/matches``: every fixture and result of a season, oldest first, 50 a page. ``stage`` is
+        ``league``, ``pool``, ``playoff`` or ``knockout``."""
+        return self._get("/v1/seasons/{id}/matches", id=season_id, round=round, stage=stage, pool=pool,
+                         include=include, page=page)
+
+    def rounds(self, season_id: str) -> R:
+        """``GET /v1/seasons/{id}/rounds``: a season's rounds in order, with the one being played now, and its pools.
+        Free key."""
+        return self._get("/v1/seasons/{id}/rounds", id=season_id)
+
+    def players(self, season_id: str, *, team: Optional[str] = None, position: Optional[str] = None,
+                min_apps: Optional[int] = None, sort: Optional[str] = None, page: Optional[int] = None) -> R:
+        """``GET /v1/seasons/{id}/players``: every player's appearances, tries, kicks, cards and points in a season,
+        50 a page. ``sort`` is ``apps``, ``starts``, ``points``, ``tries`` or ``cards``."""
+        return self._get("/v1/seasons/{id}/players", id=season_id, team=team, position=position, min_apps=min_apps,
+                         sort=sort, page=page)
 
 
 class Teams(_Resource[R]):
@@ -147,19 +177,37 @@ class Players(_Resource[R]):
 
 
 class Stats(_Resource[R]):
-    """The leading 25 of a season or a match. Give one or the other, and a team to narrow it."""
+    """The leaders of a season, a match, or a competition over the years. ``season_from`` and ``season_to`` are years, and a
+    team narrows any of them."""
 
-    def top_scorers(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None) -> R:
+    def top_scorers(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None,
+                    competition: Optional[str] = None, season_from: Optional[int] = None,
+                    season_to: Optional[int] = None, page: Optional[int] = None) -> R:
         """``GET /v1/stats/top-scorers``: most points, with how they were scored."""
-        return self._get("/v1/stats/top-scorers", season=season, match=match, team=team)
+        return self._get("/v1/stats/top-scorers", season=season, match=match, team=team, competition=competition,
+                         season_from=season_from, season_to=season_to, page=page)
 
-    def try_scorers(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None) -> R:
+    def try_scorers(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None,
+                    competition: Optional[str] = None, season_from: Optional[int] = None,
+                    season_to: Optional[int] = None, page: Optional[int] = None) -> R:
         """``GET /v1/stats/try-scorers``: most tries."""
-        return self._get("/v1/stats/try-scorers", season=season, match=match, team=team)
+        return self._get("/v1/stats/try-scorers", season=season, match=match, team=team, competition=competition,
+                         season_from=season_from, season_to=season_to, page=page)
 
-    def discipline(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None) -> R:
+    def discipline(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None,
+                   competition: Optional[str] = None, season_from: Optional[int] = None,
+                   season_to: Optional[int] = None, page: Optional[int] = None) -> R:
         """``GET /v1/stats/discipline``: yellow and red cards by player."""
-        return self._get("/v1/stats/discipline", season=season, match=match, team=team)
+        return self._get("/v1/stats/discipline", season=season, match=match, team=team, competition=competition,
+                         season_from=season_from, season_to=season_to, page=page)
+
+    def appearances(self, season: Optional[str] = None, *, match: Optional[str] = None, team: Optional[str] = None,
+                    competition: Optional[str] = None, season_from: Optional[int] = None,
+                    season_to: Optional[int] = None, page: Optional[int] = None) -> R:
+        """``GET /v1/stats/appearances``: the players named in the most matches for a team or a competition, with the
+        first and last of them, 50 a page."""
+        return self._get("/v1/stats/appearances", season=season, match=match, team=team, competition=competition,
+                         season_from=season_from, season_to=season_to, page=page)
 
 
 class Analytics(_Resource[R]):
