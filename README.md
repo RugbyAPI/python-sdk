@@ -103,7 +103,8 @@ It finds competitions and players the same way. Ids never change, so you only lo
 
 ```python
 seasons = rugby.competitions.seasons("cp_2HH5V21")              # the Premiership, newest first
-table = rugby.seasons.standings(seasons[0]["id"])
+season = next((s for s in seasons if s["current"]), seasons[0])  # the newest can be one that has not begun
+table = rugby.seasons.standings(season["id"])
 for row in table:
     print(row["pos"], row["team"]["name"], row["p"], row["w"], row["d"], row["l"], row["pd"], row["bp"], row["pts"])
 ```
