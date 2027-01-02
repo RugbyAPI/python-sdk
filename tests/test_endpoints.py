@@ -13,7 +13,8 @@ import pytest
 import rugbyapi
 
 SPEC = {(e["method"], e["path"]): e for e in json.loads((Path(__file__).parent / "endpoints.json").read_text(encoding="utf-8"))}
-RESOURCES = ("matches", "competitions", "seasons", "teams", "players", "stats", "analytics", "archive", "account")
+RESOURCES = ("matches", "competitions", "seasons", "teams", "players", "referees", "stats", "analytics", "archive",
+             "account")
 
 
 def methods(client: Any) -> Iterator[tuple[str, Any]]:

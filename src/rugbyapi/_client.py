@@ -29,8 +29,6 @@ __all__ = ["Client", "AsyncClient", "BASE_URL"]
 
 BASE_URL = "https://api.rugbyapi.com"
 _PATH_PARAM = re.compile(r"\{(\w+)\}")
-# Counts its pages, but answers only the first.
-_FIRST_PAGE_ONLY = re.compile(r"/v1/players/[^/]+/matches$")
 
 
 def _text(v: Any) -> str:
@@ -39,6 +37,8 @@ def _text(v: Any) -> str:
         return (v.astimezone(timezone.utc) if v.tzinfo else v).date().isoformat()
     if isinstance(v, date):
         return v.isoformat()
+    if isinstance(v, bool):
+        return "true" if v else "false"
     if isinstance(v, (list, tuple)):
         return ",".join(_text(x) for x in v)
     return str(v)
@@ -142,6 +142,7 @@ class Client(_Base):
         self.seasons = res.Seasons[Response](self)
         self.teams = res.Teams[Response](self)
         self.players = res.Players[Response](self)
+        self.referees = res.Referees[Response](self)
         self.stats = res.Stats[Response](self)
         self.analytics = res.Analytics[Response](self)
         self.archive = res.Archive[Response](self)
@@ -179,7 +180,7 @@ class Client(_Base):
         def following(page: int) -> Response:
             return self.get(path, {**(params or {}), "page": page})
 
-        return Response(*self._body(r), r, None if _FIRST_PAGE_ONLY.search(url) else following)
+        return Response(*self._body(r), r, following)
 
 
 class AsyncClient(_Base):
@@ -203,6 +204,7 @@ class AsyncClient(_Base):
         self.seasons = res.Seasons[Awaitable[AsyncResponse]](self)
         self.teams = res.Teams[Awaitable[AsyncResponse]](self)
         self.players = res.Players[Awaitable[AsyncResponse]](self)
+        self.referees = res.Referees[Awaitable[AsyncResponse]](self)
         self.stats = res.Stats[Awaitable[AsyncResponse]](self)
         self.analytics = res.Analytics[Awaitable[AsyncResponse]](self)
         self.archive = res.Archive[Awaitable[AsyncResponse]](self)
@@ -240,4 +242,4 @@ class AsyncClient(_Base):
         async def following(page: int) -> AsyncResponse:
             return await self.get(path, {**(params or {}), "page": page})
 
-        return AsyncResponse(*self._body(r), r, None if _FIRST_PAGE_ONLY.search(url) else following)
+        return AsyncResponse(*self._body(r), r, following)

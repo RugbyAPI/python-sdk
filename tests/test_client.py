@@ -95,11 +95,18 @@ def test_items_walk_every_page_with_the_same_filters(rugby, q):
     assert q.query() == {"team": "tm_1", "page": "3"}
 
 
-def test_a_players_matches_never_ask_for_a_page_the_api_does_not_give(rugby, q):
-    q.page([1, 2], page=1, pages=3, total=108)
+def test_a_players_matches_go_on_past_the_first_page(rugby, q):
+    q.page([1, 2], page=1, pages=2, total=3)
+    q.page([3], page=2, pages=2, total=3)
     got = rugby.players.matches("pl_1")
-    assert list(got.items()) == [1, 2] and not got.has_more and got.meta["total"] == 108
-    assert len(q.requests) == 1
+    assert got.has_more and got.meta["total"] == 3 and list(got.items()) == [1, 2, 3]
+    assert (q.path(), q.query()) == ("/v1/players/pl_1/matches", {"page": "2"})
+
+
+def test_events_take_several_kinds_and_a_yes_or_no(rugby, q):
+    q.page([], page=1, pages=1)
+    rugby.matches.events(["try", "penalty_try"], team="tm_1", minute_from=78, took_lead=True)
+    assert (q.path(), q.query()) == ("/v1/events", {"type": "try,penalty_try", "team": "tm_1", "minute_from": "78", "took_lead": "true"})
 
 
 def test_items_stop_at_max_without_fetching_more(rugby, q):

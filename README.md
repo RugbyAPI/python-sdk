@@ -21,7 +21,7 @@ That runs on the free key.
 - [Install](#install)
 - [Quick start](#quick-start)
 - [What the free key opens](#what-the-free-key-opens)
-- [Recipes](#recipes): [find a team](#find-a-team) · [league table](#a-league-table) · [lineups and timeline](#lineups-and-the-scoring-timeline) · [form and head to head](#form-and-head-to-head) · [player career](#a-players-career) · [top scorers](#top-scorers-of-a-season) · [beyond the score](#beyond-the-score) · [analytics](#analytics) · [Test ratings](#test-ratings) · [pandas](#results-into-pandas)
+- [Recipes](#recipes): [find a team](#find-a-team) · [league table](#a-league-table) · [lineups and timeline](#lineups-and-the-scoring-timeline) · [form and head to head](#form-and-head-to-head) · [player career](#a-players-career) · [top scorers](#top-scorers-of-a-season) · [beyond the score](#beyond-the-score) · [late tries, debuts and bans](#late-tries-debuts-and-bans) · [analytics](#analytics) · [Test ratings](#test-ratings) · [pandas](#results-into-pandas)
 - [Every endpoint](#every-endpoint)
 - [Paging](#paging)
 - [Async](#async)
@@ -84,7 +84,7 @@ There are more ready-to-run scripts in [`examples/`](examples).
 
 ## What the free key opens
 
-13 of the 46 endpoints here, marked **Free** in [the table below](#every-endpoint), with 50 lookups a day. Matches on it run from yesterday to every fixture ahead, in every competition. Current league tables, teams, Test ratings and search are open too.
+16 of the 60 endpoints here, marked **Free** in [the table below](#every-endpoint), with 50 lookups a day. Matches on it run from yesterday to every fixture ahead, in every competition. Current league tables, teams, Test ratings and search are open too.
 
 A call your plan does not reach raises `PlanRequiredError` and says which plan opens it.
 
@@ -163,6 +163,25 @@ for row in rugby.stats.appearances(team="tm_2SF953S").items(max=10):
     print(row["player"]["name"], row["apps"], "matches since", row["first_match_date"])
 ```
 
+### Late tries, debuts and bans
+
+```python
+# tries from the 78th minute that put a side ahead
+late = rugby.matches.events(["try", "penalty_try"], competition="cp_2HH5V21", minute_from=78, took_lead=True)
+for e in late.items(max=10):
+    print(e["date"], e["minute"], e["team"]["name"], "v", e["opponent"]["name"], e["score"]["home"], e["score"]["away"])
+
+for p in rugby.matches.milestones("mt_2WWKGM3"):
+    if p["first_for_team"] or p["milestones"]:
+        print(p["player"]["name"], p["team"]["name"], p["squads_for_team"], "times in the squad")
+
+for p in rugby.players.list(level="age_grade", also_level="national", nationality="England", sort="first_test").items(max=10):
+    print(p["player"]["name"], p["first_test_date"], "at", p["age_at_first_test"])
+
+for s in rugby.players.suspensions(competition="cp_1ACRS3C").items(max=10):
+    print(s["player"]["name"], s["offence"], s["length"], s["unit"])
+```
+
 ### Analytics
 
 ```python
@@ -211,6 +230,9 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | `matches.lineups()` | [`GET /v1/matches/{id}/lineups`](https://rugbyapi.com/documentation/matches/lineups) | Both matchday squads, with shirt, role, position and captain | Archive |
 | `matches.timeline()` | [`GET /v1/matches/{id}/timeline`](https://rugbyapi.com/documentation/matches/timeline) | Every try, kick and card to the minute, with the player and the score after it | Archive |
 | `matches.stats()` | [`GET /v1/matches/{id}/stats`](https://rugbyapi.com/documentation/matches/stats) | Possession, territory, tackles, carries, scrums and line-outs, for each side and player | Archive |
+| `matches.availability()` | [`GET /v1/matches/{id}/availability`](https://rugbyapi.com/documentation/matches/availability) | Who is banned or listed injured for a match, by side | Archive |
+| `matches.milestones()` | [`GET /v1/matches/{id}/milestones`](https://rugbyapi.com/documentation/matches/milestones) | Every player of both squads with his age, how often he has played for the side and what was a first or a landmark for him | Archive |
+| `matches.events()` | [`GET /v1/events`](https://rugbyapi.com/documentation/matches/events) | Tries, kicks and cards across every match of a competition, a season, a team or a player, newest first, 50 a page | Archive |
 | `matches.fixtures()` | [`GET /v1/fixtures`](https://rugbyapi.com/documentation/matches/fixtures) | Matches still to be played, nearest first | Free |
 | `matches.results()` | [`GET /v1/results`](https://rugbyapi.com/documentation/matches/results) | Finished matches since a date, newest first | Free |
 | `matches.today()` | [`GET /v1/matches/today`](https://rugbyapi.com/documentation/matches/today) | Today's matches in a time zone such as `Europe/London`, with the kickoff in local time | Live |
@@ -228,6 +250,7 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | Call | Endpoint | What it gives | Plan |
 |---|---|---|---|
 | `seasons.standings()` | [`GET /v1/seasons/{id}/standings`](https://rugbyapi.com/documentation/competitions/standings) | The league table, with bonus points | Free |
+| `seasons.live_standings()` | [`GET /v1/seasons/{id}/standings/live`](https://rugbyapi.com/documentation/competitions/live-table) | The league table as it would stand if the matches in play ended now | Live |
 | `seasons.matches()` | [`GET /v1/seasons/{id}/matches`](https://rugbyapi.com/documentation/competitions/season-matches) | Every fixture and result of a season, oldest first, 50 a page | Archive |
 | `seasons.rounds()` | [`GET /v1/seasons/{id}/rounds`](https://rugbyapi.com/documentation/competitions/rounds) | A season's rounds in order, with the one being played now, and its pools | Free |
 | `seasons.players()` | [`GET /v1/seasons/{id}/players`](https://rugbyapi.com/documentation/competitions/season-players) | Every player's figures for one season, not only the leaders | Archive |
@@ -239,18 +262,29 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | `teams.get()` | [`GET /v1/teams/{id}`](https://rugbyapi.com/documentation/teams/get) | A team, with the competitions it has played in over the last year | Free |
 | `teams.squad()` | [`GET /v1/teams/{id}/squad`](https://rugbyapi.com/documentation/teams/squad) | Every player a team lists now, with position and nationality | Archive |
 | `teams.form()` | [`GET /v1/teams/{id}/form`](https://rugbyapi.com/documentation/teams/form) | A team's last results, 1 to 20 of them, and the run as one string in `meta["form"]` | Archive |
-| `teams.matches()` | [`GET /v1/teams/{id}/matches`](https://rugbyapi.com/documentation/teams/matches) | A team's results and fixtures, newest first, up to 200 | Archive |
+| `teams.matches()` | [`GET /v1/teams/{id}/matches`](https://rugbyapi.com/documentation/teams/matches) | A team's results and fixtures, newest first, 50 a page | Archive |
 | `teams.head_to_head()` | [`GET /v1/head-to-head`](https://rugbyapi.com/documentation/teams/head-to-head) | Every meeting of two teams, newest first, with the record in `meta["summary"]` | Archive |
-| `teams.rankings()` | [`GET /v1/rankings`](https://rugbyapi.com/documentation/teams/rankings) | The API's own ratings of the men's national sides, from every Test since 1871, now or on a date | Free |
+| `teams.rankings()` | [`GET /v1/rankings`](https://rugbyapi.com/documentation/teams/rankings) | The API's own ratings of the men's national sides, from every Test since 1871, now or on a date, and of clubs | Free |
 
 ### Players
 
 | Call | Endpoint | What it gives | Plan |
 |---|---|---|---|
 | `players.get()` | [`GET /v1/players/{id}`](https://rugbyapi.com/documentation/players/get) | A player's profile, with position, team, height and weight where known | Archive |
+| `players.list()` | [`GET /v1/players`](https://rugbyapi.com/documentation/players/search) | Players by birth date, nationality, position, side, competition or level, 50 a page | Archive |
 | `players.seasons()` | [`GET /v1/players/{id}/seasons`](https://rugbyapi.com/documentation/players/seasons) | Appearances, starts, tries, kicks, cards and points by season | Archive |
 | `players.career()` | [`GET /v1/players/{id}/career`](https://rugbyapi.com/documentation/players/career) | Totals for each competition, and for the whole career in `meta["totals"]` | Archive |
-| `players.matches()` | [`GET /v1/players/{id}/matches`](https://rugbyapi.com/documentation/players/matches) | The last 50 matches a player was named in, with shirt, role and points | Archive |
+| `players.matches()` | [`GET /v1/players/{id}/matches`](https://rugbyapi.com/documentation/players/matches) | Every match a player was named in, newest first, with shirt, role and points | Archive |
+| `players.sides()` | [`GET /v1/players/{id}/sides`](https://rugbyapi.com/documentation/players/sides) | Every club and national side a player has been named for, with the dates, oldest first | Archive |
+| `players.suspensions()` | [`GET /v1/suspensions`](https://rugbyapi.com/documentation/stats/suspensions) | Who was banned, for how long and for what, newest match first, 50 a page | Archive |
+| `players.injuries()` | [`GET /v1/injuries`](https://rugbyapi.com/documentation/stats/injuries) | Who is listed injured now in the NRL, with what and when he may be back | Archive |
+
+### Referees
+
+| Call | Endpoint | What it gives | Plan |
+|---|---|---|---|
+| `referees.get()` | [`GET /v1/referees/{id}`](https://rugbyapi.com/documentation/matches/referee) | A referee's matches in all and by competition, with home wins, close games, points, penalty goals and cards a match | Archive |
+| `referees.matches()` | [`GET /v1/referees/{id}/matches`](https://rugbyapi.com/documentation/matches/referee-matches) | Every match a referee has taken or is named for, newest first, 50 a page | Archive |
 
 ### Leaders
 
@@ -286,12 +320,16 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 |---|---|---|---|
 | `archive.search()` | [`GET /v1/search`](https://rugbyapi.com/documentation/platform/search) | Competitions, teams and players by at least 2 letters of a name, with their ids | Free |
 | `archive.status()` | [`GET /v1/status`](https://rugbyapi.com/documentation/platform/status) | When the archive was last updated, and its newest result | Free |
+| `archive.changes()` | [`GET /v1/changes`](https://rugbyapi.com/documentation/matches/changes) | What has changed since a moment, oldest first | Archive |
+| `archive.coverage()` | [`GET /v1/coverage`](https://rugbyapi.com/documentation/competitions/coverage) | How many matches and results are held, and how many carry each kind of detail, 50 rows a page | Free |
+| `archive.codes()` | [`GET /v1/codes`](https://rugbyapi.com/documentation/competitions/codes) | What is held of rugby union, sevens and rugby league | Free |
 
 ### Your key
 
 | Call | Endpoint | What it gives | Plan |
 |---|---|---|---|
 | `account.usage()` | [`GET /v1/usage`](https://rugbyapi.com/documentation/platform/usage) | The plan, lookups used today and what is left | Free |
+| `account.faq()` | [`GET /v1/faq`](https://rugbyapi.com/documentation/platform/faq) | Answers about keys, plans, limits, errors and the data, found by a question in plain words | Free |
 
 ## Paging
 
